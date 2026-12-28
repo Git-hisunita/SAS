@@ -1,0 +1,370 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3
+4
+5          data WORK.IMPORT;
+6            infile datalines truncover;
+7            input
+8              INTN_SECUR_ID $ 1-15
+9              SYS_SRC_CD $ 16-19
+10             LOT_NUM $ 21-30
+11             PFOLIO_CD $ 31-34
+12             TRD_NUM $ 35-44
+13             TRANS_NUM $ 45-51  ;
+14         datalines;
+35         ;
+36          run;
+
+NOTE: The data set WORK.IMPORT has 20 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+37
+38         PROC SQL;
+39         	CREATE TABLE MISS_GRP AS
+40         		SELECT t1.INTN_SECUR_ID,
+41         			t1.SYS_SRC_CD,
+42         			t1.LOT_NUM,
+43         			t1.PFOLIO_CD,
+44         			t1.TRD_NUM,
+45         			t1.TRANS_NUM
+46         		FROM WORK.IMPORT t1
+47         			GROUP BY
+48         			t1.INTN_SECUR_ID,
+49         			t1.SYS_SRC_CD,
+50         			t1.LOT_NUM,
+51         			t1.PFOLIO_CD;
+NOTE: Table WORK.MISS_GRP created, with 20 rows and 6 columns.
+52         QUIT;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+53
+54         PROC SQL;
+55         	CREATE TABLE MISS_GRP_SRT AS
+56         		SELECT * FROM MISS_GRP
+57         			ORDER BY  INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD;
+NOTE: Table WORK.MISS_GRP_SRT created, with 20 rows and 6 columns.
+58         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+59
+60         data fisrt_rec;
+61         	set MISS_GRP_SRT;
+62         	by INTN_SECUR_ID SYS_SRC_CD LOT_NUM PFOLIO_CD ;
+63
+64         	if first.INTN_SECUR_ID or first.sys_src_cd or first.lot_num or first.pfolio_cd  then
+65         		output;
+66         	else delete;
+67         run;
+
+NOTE: There were 20 observations read from the data set WORK.MISS_GRP_SRT.
+NOTE: The data set WORK.FISRT_REC has 12 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+68
+69         PROC SQL;
+70          CREATE TABLE FIRST_FILE_SRT AS
+71          SELECT * FROM fisrt_rec
+72          ORDER BY INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD, TRD_NUM, TRANS_NUM;
+NOTE: Table WORK.FIRST_FILE_SRT created, with 12 rows and 6 columns.
+73          RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+74         /* ---------------------------- MISS 02 FILE -----------------------------------*/
+75         PROC SQL;
+76         CREATE TABLE REM_REC AS
+77          SELECT * FROM MISS_GRP_SRT
+78          except
+79          SELECT * FROM FIRST_FILE_SRT;
+NOTE: Table WORK.REM_REC created, with 8 rows and 6 columns.
+80          RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+81
+82         PROC SQL;
+83          	CREATE TABLE MISS_GRP_SRT2 AS
+84         		SELECT * FROM REM_REC
+85         			ORDER BY  INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD;
+NOTE: Table WORK.MISS_GRP_SRT2 created, with 8 rows and 6 columns.
+86         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+87
+88         data sec_rec;
+89         	set MISS_GRP_SRT2;
+90         	by INTN_SECUR_ID SYS_SRC_CD LOT_NUM PFOLIO_CD ;
+91
+92         	if first.INTN_SECUR_ID or first.sys_src_cd or first.lot_num or first.pfolio_cd  then
+93         		output;
+94         	else delete;
+95         run;
+
+NOTE: There were 8 observations read from the data set WORK.MISS_GRP_SRT2.
+NOTE: The data set WORK.SEC_REC has 8 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+96
+97         PROC SQL;
+98          CREATE TABLE SEC_FILE_SRT AS
+99          SELECT * FROM sec_rec
+100         ORDER BY INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD, TRD_NUM, TRANS_NUM;
+NOTE: Table WORK.SEC_FILE_SRT created, with 8 rows and 6 columns.
+101         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+102        /* ---------------------------- END OF MISS 02 FILE -----------------------------------*/
+103
+104
+105        /* ---------------------------- MISS 03 FILE -----------------------------------*/
+106        PROC SQL;
+107        CREATE TABLE THIRD_FILE_REC AS
+108         SELECT * FROM REM_REC
+109         except
+110         SELECT * FROM SEC_FILE_SRT;
+NOTE: Table WORK.THIRD_FILE_REC created, with 0 rows and 6 columns.
+111         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+112
+113        PROC SQL;
+114         	CREATE TABLE MISS_GRP_SRT3 AS
+115        		SELECT * FROM THIRD_FILE_REC
+116        			ORDER BY  INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD;
+NOTE: Table WORK.MISS_GRP_SRT3 created, with 0 rows and 6 columns.
+117        RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+118
+119        data THIRD_REC;
+120        	set MISS_GRP_SRT3;
+121        	by INTN_SECUR_ID SYS_SRC_CD LOT_NUM PFOLIO_CD ;
+122
+123        	if first.INTN_SECUR_ID or first.sys_src_cd or first.lot_num or first.pfolio_cd  then
+124        		output;
+125        	else delete;
+126        run;
+
+NOTE: There were 0 observations read from the data set WORK.MISS_GRP_SRT3.
+NOTE: The data set WORK.THIRD_REC has 0 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+127
+128        PROC SQL;
+129         CREATE TABLE THIRD_FILE_SRT AS
+130         SELECT * FROM THIRD_REC
+131         ORDER BY INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD, TRD_NUM, TRANS_NUM;
+NOTE: Table WORK.THIRD_FILE_SRT created, with 0 rows and 6 columns.
+132         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+133        /* ---------------------------- END OF MISS 03 FILE -----------------------------------*/
+134
+135
+136         /* ---------------------------- MISS 04 FILE -----------------------------------*/
+137        PROC SQL;
+138        CREATE TABLE FRTH_FILE_REC AS
+139         SELECT * FROM THIRD_FILE_REC
+140         except
+141         SELECT * FROM THIRD_FILE_SRT;
+NOTE: Table WORK.FRTH_FILE_REC created, with 0 rows and 6 columns.
+142         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.05 seconds
+      cpu time            0.05 seconds
+      
+
+143
+144        PROC SQL;
+145         	CREATE TABLE MISS_GRP_SRT4 AS
+146        		SELECT * FROM FRTH_FILE_REC
+147        			ORDER BY  INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD;
+NOTE: Table WORK.MISS_GRP_SRT4 created, with 0 rows and 6 columns.
+148        RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.01 seconds
+      
+
+149
+150        data FRTH_REC;
+151        	set MISS_GRP_SRT4;
+152        	by INTN_SECUR_ID SYS_SRC_CD LOT_NUM PFOLIO_CD ;
+153
+154        	if first.INTN_SECUR_ID or first.sys_src_cd or first.lot_num or first.pfolio_cd  then
+155        		output;
+156        	else delete;
+157        run;
+
+NOTE: There were 0 observations read from the data set WORK.MISS_GRP_SRT4.
+NOTE: The data set WORK.FRTH_REC has 0 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+158
+159        PROC SQL;
+160         CREATE TABLE FRTH_FILE_SRT AS
+161         SELECT * FROM FRTH_REC
+162         ORDER BY INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD, TRD_NUM, TRANS_NUM;
+NOTE: Table WORK.FRTH_FILE_SRT created, with 0 rows and 6 columns.
+163         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+164        /* ---------------------------- END OF MISS 04 FILE -----------------------------------*/
+165
+166
+167
+168         /* ---------------------------- MISS 05 FILE -----------------------------------*/
+169        PROC SQL;
+170        CREATE TABLE FIFTH_FILE_REC AS
+171         SELECT * FROM FRTH_FILE_REC
+172         except
+173         SELECT * FROM FRTH_FILE_SRT;
+NOTE: Table WORK.FIFTH_FILE_REC created, with 0 rows and 6 columns.
+174         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+175
+176        PROC SQL;
+177         	CREATE TABLE MISS_GRP_SRT5 AS
+178        		SELECT * FROM FIFTH_FILE_REC
+179        			ORDER BY  INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD;
+NOTE: Table WORK.MISS_GRP_SRT5 created, with 0 rows and 6 columns.
+180        RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+181
+182        data FIFTH_REC;
+183        	set MISS_GRP_SRT5;
+184        	by INTN_SECUR_ID SYS_SRC_CD LOT_NUM PFOLIO_CD ;
+185
+186        	if first.INTN_SECUR_ID or first.sys_src_cd or first.lot_num or first.pfolio_cd  then
+187        		output;
+188        	else delete;
+189        run;
+
+NOTE: There were 0 observations read from the data set WORK.MISS_GRP_SRT5.
+NOTE: The data set WORK.FIFTH_REC has 0 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+190
+191        PROC SQL;
+192         CREATE TABLE FIFTH_FILE_SRT AS
+193         SELECT * FROM FIFTH_REC
+194         ORDER BY INTN_SECUR_ID, SYS_SRC_CD, LOT_NUM, PFOLIO_CD, TRD_NUM, TRANS_NUM;
+NOTE: Table WORK.FIFTH_FILE_SRT created, with 0 rows and 6 columns.
+195         RUN;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+196
+197
+198        /* ---------------------------- END OF MISS 05 FILE -----------------------------------*/
+199
+200         /* ---------------------------- MISS 06 FILE -----------------------------------*/
+201
+202        /********************* Output Files *************************************/
+203
+204
+205        data _null_;
+206           set FIRST_FILE_SRT Nobs=nobs;
+207
+208              file First_Fl;
+209        	  filename First_Fl '01MISS1.txt';
+210
+211           put
+212                  INTN_SECUR_ID 0 -15
+213                  SYS_SRC_CD 16-18
+214                  LOT_NUM 21-30
+215                  PFOLIO_CD 31-34
+216                  TRD_NUM 36-45
+217                  TRANS_NUM 46-52  ;
+218        run;
+NOTE: Writing to fileref First_Fl (/tmp/work/r_a7a052aa84624bbfbe59847806b44711/01MISS1.txt)
+
+NOTE: There were 12 observations read from the data set WORK.FIRST_FILE_SRT.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+219
+220
+221
+222        data _null_;
+223         set SEC_FILE_SRT ;
+224           file Sec_Fl;
+225           filename Sec_Fl '01MISS2.txt';
+226           put
+227                  INTN_SECUR_ID 0 -15
+228                  SYS_SRC_CD 16-18
+229                  LOT_NUM 21-30
+230                  PFOLIO_CD 31-34
+231                  TRD_NUM 36-45
+232                  TRANS_NUM 46-52  ;
+233        run;
+NOTE: Writing to fileref Sec_Fl (/tmp/work/r_a7a052aa84624bbfbe59847806b44711/01MISS2.txt)
+
+NOTE: There were 8 observations read from the data set WORK.SEC_FILE_SRT.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+234
+235
+236

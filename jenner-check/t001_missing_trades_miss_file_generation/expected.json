@@ -1,0 +1,9 @@
+{
+  "_captured_at": "2026-12-28T04:50:16Z",
+  "_captured_run_id": "r_a7a052aa84624bbfbe59847806b44711",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": ["NOTE: The data set WORK.IMPORT has 20 observations and 6 variables.", "NOTE: The data set WORK.FISRT_REC has 12 observations and 6 variables.", "NOTE: Writing to fileref First_Fl"],
+  "log_does_not_contain": ["ERROR:", "[JENNER-ERROR"],
+  "diagnostics": {"parse_warnings": [], "runtime_warnings": []}
+}
