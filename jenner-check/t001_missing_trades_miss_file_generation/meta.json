@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_missing_trades_miss_file_generation",
+  "source_file": "Missing_Trades_Miss_File_Generation.sas",
+  "source_blob_sha": "e903adacfa5d8f3836bca469224e73043311c1fd",
+  "source_commit": "356ff44794080d65d51d32c58f4d649da5d9bfb0",
+  "notes": "Splits keyed trade rows into successive 'missing key' files (MISS 01-05 sections and their output steps). Inputs: the UNC infile replaced by 20 inline datalines rows with the same column positions; output filerefs redirected to relative names; the script covers the first five sections and their output steps."
+}
